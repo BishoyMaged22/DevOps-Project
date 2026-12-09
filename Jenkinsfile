@@ -33,7 +33,7 @@ pipeline {
         // 2. Build Frontend
         stage('Frontend Build') {
             steps {
-                dir('frontend') {
+                dir('STAR CINEMA/STAR-Cinema/frontend') {
                     sh 'npm install'
                     sh 'npm run build'
                 }
@@ -43,7 +43,7 @@ pipeline {
         // 3. Build and Test Backend
         stage('Backend Build & Test') {
             steps {
-                dir('backend') {
+                dir('STAR CINEMA/STAR-Cinema/backend') {
                     sh 'npm install'
                     sh 'npm test'
                 }
@@ -56,11 +56,11 @@ pipeline {
                 sh '''
                     docker build \
                     -t $FRONTEND_REPO:$BUILD_NUMBER \
-                    ./frontend
+                    "STAR CINEMA/STAR-Cinema/frontend"
 
                     docker build \
                     -t $BACKEND_REPO:$BUILD_NUMBER \
-                    ./backend
+                    "STAR CINEMA/STAR-Cinema/backend"
                 '''
             }
         }
