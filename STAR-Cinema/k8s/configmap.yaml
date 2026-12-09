@@ -1,0 +1,15 @@
+# Non-secret application settings. RDS credentials are stored in Kubernetes Secret.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: star-cinema-config
+  namespace: star-cinema
+  labels:
+    app.kubernetes.io/part-of: star-cinema
+data:
+  NODE_ENV: "production"
+  PORT: "3000"
+  DB_HOST: "production-mysql-db.c4luug0kwdb4.us-east-1.rds.amazonaws.com"
+  DB_PORT: "3306"
+  DB_NAME: "star_cinema"
+  JWT_EXPIRES_IN: "2h"
