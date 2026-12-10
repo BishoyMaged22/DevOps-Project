@@ -1,4 +1,4 @@
-# STAR Cinema on K3s + Amazon RDS
+# STAR Cinema on K3s & Amazon RDS
 
 Online movie seat-booking app: React (Vite) + Nginx frontend and Node.js/Express API. MySQL is hosted on Amazon RDS; Kubernetes does **not** run a database Pod, Service, or PVC.
 
