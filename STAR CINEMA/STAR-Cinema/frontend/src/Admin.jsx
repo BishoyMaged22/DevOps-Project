@@ -6,16 +6,23 @@ import { useResource } from './useResource.js';
 export default function Admin() {
   const [revision, refresh] = useState(0);
   const [bookingRevision, refreshBookings] = useState(0);
+
   const [status, setStatus] = useState('all');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState(null);
+
   const movies = useResource('/movies', { revision });
 
   const bookings = useResource(
     `/admin/bookings?status=${status}`,
-    { auth: true, revision: bookingRevision }
+    {
+      auth: true,
+      revision: bookingRevision
+    }
   );
 
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState(null);
+  const movieList = movies.data?.movies || [];
+  const bookingList = bookings.data?.bookings || [];
 
   async function save(event, kind) {
     event.preventDefault();
@@ -34,147 +41,74 @@ export default function Admin() {
       await api('/admin/' + kind, {
         method: 'POST',
         auth: true,
-        body: fields,
+        body: fields
       });
 
       setMessage({
         ok: true,
-        text: kind === 'movies' ? 'Movie added.' : 'Showtime added.',
+        text: kind === 'movies'
+          ? 'Movie added successfully.'
+          : 'Showtime added successfully.'
       });
 
       form.reset();
 
       if (kind === 'movies') {
-        refresh((v) => v + 1);
+        refresh((value) => value + 1);
       }
     } catch (error) {
-      setMessage({ ok: false, text: error.message });
+      setMessage({
+        ok: false,
+        text: error.message
+      });
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <main className="booking-page">
+    <main className="booking-page admin-page">
       <header className="booking-header">
-        <h1>Cinema admin</h1>
-        <p>Manage movies, showtimes and customer bookings.</p>
+        <h1>Cinema Admin Dashboard</h1>
+        <p>Manage movies, showtimes and bookings.</p>
       </header>
 
       {message && (
         <p
           role={message.ok ? 'status' : 'alert'}
           className={
-            'booking-message ' + (message.ok ? 'success' : 'error')
+            'booking-message ' +
+            (message.ok ? 'success' : 'error')
           }
         >
           {message.text}
         </p>
       )}
 
+      {/* ADD MOVIE */}
       <section className="booking-panel">
-        <h2>All Bookings</h2>
+        <h2>Add Movie</h2>
 
-        <div className="admin-booking-controls">
-          <label>
-            Booking status
-            <select
-              value={status}
-              onChange={(event) => setStatus(event.target.value)}
-            >
-              <option value="all">All bookings</option>
-              <option value="confirmed">Confirmed</option>
-              <option value="cancelled">Cancelled</option>
-            </select>
-          </label>
-
-          <button
-            type="button"
-            className="primary-button"
-            onClick={() => refreshBookings((v) => v + 1)}
-          >
-            Refresh bookings
-          </button>
-        </div>
-
-        {bookings.loading && <p>Loading bookings...</p>}
-
-        {bookings.error && (
-          <p role="alert" className="booking-message error">
-            {bookings.error}
-          </p>
-        )}
-
-        {bookings.data && (
-          <>
-            <p>
-              Showing {bookings.data.bookings.length} bookings
-              (maximum 500).
-            </p>
-
-            {bookings.data.bookings.length === 0 ? (
-              <p>No bookings found for this filter.</p>
-            ) : (
-              <div className="admin-bookings-table-wrap">
-                <table className="admin-bookings-table">
-                  <thead>
-                    <tr>
-                      <th>ID</th>
-                      <th>Customer</th>
-                      <th>Email</th>
-                      <th>Movie</th>
-                      <th>Showtime</th>
-                      <th>Screen</th>
-                      <th>Seat</th>
-                      <th>Price</th>
-                      <th>Status</th>
-                      <th>Booked at</th>
-                    </tr>
-                  </thead>
-
-                  <tbody>
-                    {bookings.data.bookings.map((booking) => (
-                      <tr key={booking.id}>
-                        <td>{booking.id}</td>
-                        <td>{booking.customer_name}</td>
-                        <td>{booking.customer_email}</td>
-                        <td>{booking.movie_title}</td>
-                        <td>{formatTime(booking.starts_at)}</td>
-                        <td>{booking.screen_name}</td>
-                        <td>{booking.seat_code}</td>
-                        <td>{money(booking.ticket_price)}</td>
-                        <td>
-                          <span
-                            className={
-                              'admin-booking-status ' + booking.status
-                            }
-                          >
-                            {booking.status}
-                          </span>
-                        </td>
-                        <td>{formatTime(booking.created_at)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </>
-        )}
-      </section>
-
-      <section className="booking-panel">
-        <h2>Add movie</h2>
-
-        <form className="admin-form" onSubmit={(e) => save(e, 'movies')}>
+        <form
+          className="admin-form"
+          onSubmit={(event) => save(event, 'movies')}
+        >
           <label>
             Title
-            <input name="title" required maxLength="180" />
+            <input
+              name="title"
+              required
+              maxLength="180"
+            />
           </label>
 
           <label>
             Genre
-            <input name="genre" required maxLength="100" />
+            <input
+              name="genre"
+              required
+              maxLength="100"
+            />
           </label>
 
           <label>
@@ -214,7 +148,11 @@ export default function Admin() {
 
           <label>
             Poster URL (optional)
-            <input name="posterUrl" type="url" maxLength="500" />
+            <input
+              name="posterUrl"
+              type="url"
+              maxLength="500"
+            />
           </label>
 
           <label className="wide">
@@ -227,31 +165,37 @@ export default function Admin() {
             />
           </label>
 
-          <button className="primary-button" disabled={busy}>
-            Add movie
+          <button
+            className="primary-button"
+            disabled={busy}
+          >
+            Add Movie
           </button>
         </form>
       </section>
 
+      {/* ADD SHOWTIME */}
       <section className="booking-panel">
-        <h2>Add showtime</h2>
+        <h2>Add Showtime</h2>
 
         <form
           className="admin-form"
-          onSubmit={(e) => save(e, 'showtimes')}
+          onSubmit={(event) => save(event, 'showtimes')}
         >
           <label>
             Movie
             <select
-              aria-label="Movie"
               name="movieId"
               required
               defaultValue=""
             >
               <option value="">Choose a movie</option>
 
-              {movies.data?.movies.map((movie) => (
-                <option value={movie.id} key={movie.id}>
+              {movieList.map((movie) => (
+                <option
+                  value={movie.id}
+                  key={movie.id}
+                >
                   {movie.title}
                 </option>
               ))}
@@ -259,7 +203,7 @@ export default function Admin() {
           </label>
 
           <label>
-            Start time (your local time)
+            Start time
             <input
               name="startsAt"
               type="datetime-local"
@@ -269,7 +213,11 @@ export default function Admin() {
 
           <label>
             Screen name
-            <input name="screenName" maxLength="60" required />
+            <input
+              name="screenName"
+              maxLength="60"
+              required
+            />
           </label>
 
           <label>
@@ -286,13 +234,112 @@ export default function Admin() {
 
           <button
             className="primary-button"
-            disabled={busy || !movies.data?.movies.length}
+            disabled={busy || movieList.length === 0}
           >
-            Add showtime
+            Add Showtime
           </button>
         </form>
 
-        {movies.error && <p role="alert">{movies.error}</p>}
+        {movies.error && (
+          <p role="alert">{movies.error}</p>
+        )}
+      </section>
+
+      {/* BOOKINGS */}
+      <section className="booking-panel admin-bookings">
+        <div className="admin-bookings-header">
+          <div>
+            <h2>All Bookings</h2>
+            <p>View customer reservations and booking details.</p>
+          </div>
+
+          <button
+            type="button"
+            className="primary-button"
+            onClick={() => refreshBookings((value) => value + 1)}
+          >
+            Refresh
+          </button>
+        </div>
+
+        <div className="admin-booking-controls">
+          <label htmlFor="booking-status">
+            Booking status
+          </label>
+
+          <select
+            id="booking-status"
+            value={status}
+            onChange={(event) => setStatus(event.target.value)}
+          >
+            <option value="all">All bookings</option>
+            <option value="confirmed">Confirmed</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+        </div>
+
+        {bookings.loading && (
+          <p role="status">Loading bookings...</p>
+        )}
+
+        {bookings.error && (
+          <p role="alert">{bookings.error}</p>
+        )}
+
+        {!bookings.loading && !bookings.error && bookingList.length === 0 && (
+          <p>No bookings found.</p>
+        )}
+
+        {bookingList.length > 0 && (
+          <div className="admin-bookings-table-wrap">
+            <table className="admin-bookings-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Customer</th>
+                  <th>Email</th>
+                  <th>Movie</th>
+                  <th>Showtime</th>
+                  <th>Screen</th>
+                  <th>Seat</th>
+                  <th>Price</th>
+                  <th>Status</th>
+                  <th>Booking Date</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {bookingList.map((booking) => (
+                  <tr key={booking.id}>
+                    <td>{booking.id}</td>
+                    <td>{booking.customer_name}</td>
+                    <td>{booking.customer_email}</td>
+                    <td>{booking.movie_title}</td>
+                    <td>{formatTime(booking.starts_at)}</td>
+                    <td>{booking.screen_name}</td>
+                    <td>{booking.seat_code}</td>
+                    <td>{money(booking.ticket_price)}</td>
+                    <td>
+                      <span
+                        className={
+                          'admin-booking-status ' + booking.status
+                        }
+                      >
+                        {booking.status}
+                      </span>
+                    </td>
+                    <td>{formatTime(booking.created_at)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        <p className="admin-bookings-count">
+          Displaying {bookingList.length} booking(s).
+          Maximum returned by the API: 500.
+        </p>
       </section>
     </main>
   );
