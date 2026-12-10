@@ -1,0 +1,21 @@
+Selected excerpts from team-provided terminal output (2026-11-26). Not independently rerun.
+
+PASS new MySQL Pod 0d61a148-accb-47c4-ba0f-4ee3d47b58f2, original PVC/PV 00b7a6a4-4156-44fc-a0f8-e447d9452527/pvc-00b7a6a4-4156-44fc-a0f8-e447d9452527, preserved booking 1
+PASS frontend resolves backend; backend authenticates to and queries MySQL
+PASS backend resolves database through DNS
+PASS denied TCP frontend-deployment -> 10.98.77.156:3306
+PASS denied TCP database-deployment -> 10.97.71.69:80
+PASS frontend grew from 2 to 5 ready Pods
+PASS backend grew from 2 to 3 ready Pods
+[+] Building 14.6s (17/17) FINISHED                                                                      docker:default
+=> => naming to docker.io/library/star-cinema-frontend:docker-test                                                0.0s
+[+] Building 12.4s (17/17) FINISHED                                                                      docker:default
+=> => naming to docker.io/library/star-cinema-backend:docker-test                                                 0.0s
+[+] Building 35.7s (19/19) FINISHED                                                                      docker:default
+=> => naming to docker.io/library/star-cinema-db:docker-test                                                      0.0s
+MySQL READY
+2026-11-26T20:29:27.284463Z 0 [System] [MY-010931] [Server] /opt/mysql/bin/mysqld: ready for connections. Version: '8.4.13'  socket: '/run/mysqld/mysqld.sock'  port: 3306  MySQL Community Server - GPL.
+STAR Cinema listening on port 3000
+HTTP/1.1 200 OK
+HTTP/1.1 200 OK
+{"status":"ok","application":"star-cinema","database":"connected","timestamp":"2026-11-26T20:30:28.610Z"}
