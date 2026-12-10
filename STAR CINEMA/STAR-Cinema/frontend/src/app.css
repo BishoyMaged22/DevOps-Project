@@ -1,113 +1,100 @@
-#root {
-  min-height: 100vh;
-}
-.booking-page {
-  position: relative;
-  z-index: 1;
-}
-.nav-button,
-.text-button {
-  background: transparent;
-  border: 0;
-  cursor: pointer;
-  color: var(--primary);
-}
-.nav-button {
-  color: var(--text-muted);
-  padding: 0;
-}
-.text-button {
-  text-decoration: underline;
-  margin-top: 0.6rem;
-}
-.movie-meta {
-  color: var(--text-muted);
-  padding: 0 0.6rem 0.45rem;
-  font-size: 0.85rem;
-}
-.movie-card .primary-button {
-  display: inline-block;
-  margin: 0.5rem auto 1rem;
-}
-.poster-placeholder {
-  aspect-ratio: 2 / 3;
-  display: grid;
-  place-items: center;
-  font-size: 3rem;
-  color: var(--primary);
-  background: var(--background-light);
-}
-.legend-box.available {
-  background: #334155;
-}
-.legend-box.selected {
-  background: #38bdf8;
-}
-.legend-box.booked {
-  background: #ef4444;
-}
-.booking-message a {
-  text-decoration: underline;
-}
-.ticket {
+
+/* =========================================
+   Admin Bookings Dashboard
+   ========================================= */
+
+.admin-booking-controls {
   display: flex;
+  align-items: end;
   justify-content: space-between;
-  align-items: center;
+  flex-wrap: wrap;
   gap: 1rem;
+  margin: 1rem 0;
 }
-.ticket h2 {
-  margin-bottom: 0.3rem;
-}
-.ticket-status {
-  text-transform: capitalize;
-}
-.admin-form {
+
+.admin-booking-controls label {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
+  gap: 0.4rem;
+  color: var(--text-muted);
 }
-.admin-form label {
-  display: grid;
-  gap: 0.35rem;
-  color: #cbd5e1;
-}
-.admin-form input,
-.admin-form textarea,
-.admin-form select {
-  background: #0f172a;
-  border: 1px solid #475569;
-  color: #fff;
+
+.admin-booking-controls select {
+  min-width: 180px;
   padding: 0.65rem;
+  border: 1px solid #475569;
   border-radius: 0.4rem;
-  width: 100%;
+  background: #0f172a;
+  color: #fff;
   color-scheme: dark;
 }
-.admin-form .wide {
-  grid-column: 1 / -1;
+
+.admin-bookings-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin-top: 1rem;
+  border: 1px solid #334155;
+  border-radius: 0.6rem;
 }
-button:disabled {
-  opacity: 0.65;
-  cursor: default;
+
+.admin-bookings-table {
+  width: 100%;
+  min-width: 1050px;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.9rem;
 }
-:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 2px;
+
+.admin-bookings-table th,
+.admin-bookings-table td {
+  padding: 0.85rem;
+  border-bottom: 1px solid #334155;
+  white-space: nowrap;
 }
+
+.admin-bookings-table th {
+  background: #1e293b;
+  color: #f8fafc;
+  font-weight: 600;
+}
+
+.admin-bookings-table td {
+  color: #cbd5e1;
+}
+
+.admin-bookings-table tbody tr:hover {
+  background: rgba(51, 65, 85, 0.35);
+}
+
+.admin-booking-status {
+  display: inline-block;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.admin-booking-status.confirmed {
+  background: rgba(34, 197, 94, 0.15);
+  color: #4ade80;
+}
+
+.admin-booking-status.cancelled {
+  background: rgba(239, 68, 68, 0.15);
+  color: #f87171;
+}
+
 @media (max-width: 650px) {
-  .admin-form {
-    grid-template-columns: 1fr;
+  .admin-booking-controls {
+    align-items: stretch;
+    flex-direction: column;
   }
-  .nav-links {
-    flex-wrap: wrap;
-    justify-content: center;
+
+  .admin-booking-controls select {
+    width: 100%;
   }
-  .seat-row {
-    gap: 3px;
-  }
-  .row-label {
-    width: 13px;
-  }
-  .seat {
-    width: clamp(19px, 6.2vw, 27px);
+
+  .admin-bookings-table {
+    font-size: 0.8rem;
   }
 }
