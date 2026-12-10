@@ -1,4 +1,4 @@
-    
+
 pipeline {
     agent any
 
@@ -99,6 +99,7 @@ pipeline {
             }
         }
 
+        /*
         // 7. Deploy to K3s
         stage('Deploy to K3s') {
             steps {
@@ -111,27 +112,29 @@ pipeline {
                     sh '''
                         export KUBECONFIG="$KUBECONFIG"
 
-                       kubectl set image \
-                       deployment/frontend-deployment \
-                       frontend=$ECR_REGISTRY/$FRONTEND_REPO:$BUILD_NUMBER \
-                       -n $K8S_NAMESPACE
+                        kubectl set image \
+                        deployment/frontend-deployment \
+                        frontend=$ECR_REGISTRY/$FRONTEND_REPO:$BUILD_NUMBER \
+                        -n $K8S_NAMESPACE
 
-                     kubectl set image \
-                    deployment/backend-deployment \
-                    backend=$ECR_REGISTRY/$BACKEND_REPO:$BUILD_NUMBER \
-                    -n $K8S_NAMESPACE
+                        kubectl set image \
+                        deployment/backend-deployment \
+                        backend=$ECR_REGISTRY/$BACKEND_REPO:$BUILD_NUMBER \
+                        -n $K8S_NAMESPACE
 
-                    kubectl rollout status \
-                    deployment/frontend-deployment \
-                    -n $K8S_NAMESPACE
+                        kubectl rollout status \
+                        deployment/frontend-deployment \
+                        -n $K8S_NAMESPACE
 
-                    kubectl rollout status \
-                    deployment/backend-deployment \
-                    -n $K8S_NAMESPACE
+                        kubectl rollout status \
+                        deployment/backend-deployment \
+                        -n $K8S_NAMESPACE
                     '''
                 }
             }
         }
+        */
+
     }
 
     post {
