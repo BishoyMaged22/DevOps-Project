@@ -1,149 +1,197 @@
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: backend-deployment
-  namespace: star-cinema
-  labels:
-    app: star-cinema-backend
-    app.kubernetes.io/part-of: star-cinema
-spec:
-  # replicas are owned by backend-hpa (min 2, max 5)
-  strategy:
-    type: RollingUpdate
+
+# ============================================================
+# BACKEND DEPLOYMENT
+# ============================================================
+
+apiVersion: apps/v1                 # إصدار Kubernetes API المستخدم لإنشاء Deployment
+kind: Deployment                    # نوع الـ Kubernetes Object
+metadata:                           # بيانات تعريف الـ Deployment
+  name: backend-deployment          # اسم الـ Backend Deployment
+  namespace: star-cinema             # الـ Namespace الذي سيعيش بداخله
+  labels:                            # Labels لتعريف وتصنيف الـ Deployment
+    app: star-cinema-backend         # اسم التطبيق
+    app.kubernetes.io/part-of: star-cinema # يوضح أن المورد جزء من Star Cinema
+
+spec:                                # المواصفات المطلوبة من Kubernetes
+  # لا نحدد replicas هنا لأن HPA مسؤول عن التحكم في عدد النسخ
+  # backend-hpa: min 2 / max 5
+
+  strategy:                          # استراتيجية تحديث الـ Deployment
+    type: RollingUpdate              # تحديث تدريجي بدون إيقاف جميع النسخ
     rollingUpdate:
-      maxSurge: 1
-      maxUnavailable: 0
-  selector:
+      maxSurge: 1                    # السماح بإنشاء Pod إضافي واحد أثناء التحديث
+      maxUnavailable: 0              # عدم السماح بنقص عدد الـ Pods المتاحة أثناء التحديث
+
+  selector:                          # يحدد الـ Pods التي يديرها هذا Deployment
     matchLabels:
-      app: star-cinema-backend
-  template:
+      app: star-cinema-backend       # يجب أن تطابق Labels الموجودة داخل Pod Template
+
+  template:                          # القالب الذي سيتم إنشاء Pods منه
     metadata:
-      labels:
+      labels:                        # Labels التي ستحصل عليها كل Pod
         app: star-cinema-backend
         app.kubernetes.io/part-of: star-cinema
-    spec:
-      securityContext:
-        runAsNonRoot: true
-        runAsUser: 10001
-        runAsGroup: 10001
-        seccompProfile:
-          type: RuntimeDefault
-      containers:
-        - name: backend
-          image: star-cinema-backend:latest
-          imagePullPolicy: IfNotPresent
-          ports:
-            - name: http
-              containerPort: 3000
-          envFrom:
-            - configMapRef:
-                name: star-cinema-config
-          env:
-            - name: DB_USER
+
+    spec:                            # مواصفات الـ Pod
+
+      securityContext:               # إعدادات الأمان على مستوى الـ Pod
+        runAsNonRoot: true           # منع تشغيل Containers كمستخدم Root
+        runAsUser: 10001             # تشغيل التطبيق باستخدام Linux UID 10001
+        runAsGroup: 10001            # استخدام Linux Group ID 10001
+        seccompProfile:              # تقييد System Calls
+          type: RuntimeDefault        # استخدام إعدادات Seccomp الافتراضية للـ Runtime
+
+      containers:                    # قائمة الـ Containers داخل الـ Pod
+        - name: backend              # اسم الـ Container
+
+          image: star-cinema-backend:latest # اسم Docker Image
+          # في AWS استبدلها بعنوان ECR الكامل مع Tag ثابت لكل إصدار
+
+          imagePullPolicy: IfNotPresent # استخدام الصورة المحلية إن كانت موجودة
+
+          ports:                     # المنافذ التي يستخدمها التطبيق داخل Container
+            - name: http             # اسم المنفذ لاستخدامه في Probes وServices
+              containerPort: 3000   # Backend Application يستمع على Port 3000
+
+          envFrom:                   # تحميل Environment Variables من مصدر خارجي
+            - configMapRef:          # استخدام ConfigMap
+                name: star-cinema-config # اسم ConfigMap التي تحتوي على الإعدادات العامة
+
+          env:                       # تعريف Environment Variables بشكل منفصل
+            - name: DB_USER          # اسم متغير مستخدم قاعدة البيانات
+              valueFrom:
+                secretKeyRef:        # قراءة القيمة من Kubernetes Secret
+                  name: star-cinema-db-credentials # اسم Secret الخاصة ببيانات قاعدة البيانات
+                  key: username      # اسم المفتاح الذي يحتوي على Username
+
+            - name: DB_PASSWORD      # اسم متغير كلمة مرور قاعدة البيانات
               valueFrom:
                 secretKeyRef:
-                  name: star-cinema-db-credentials
-                  key: username
-            - name: DB_PASSWORD
+                  name: star-cinema-db-credentials # نفس Secret السابقة
+                  key: password      # قراءة Password من المفتاح password
+
+            - name: JWT_SECRET       # مفتاح التوقيع المستخدم في JWT
               valueFrom:
                 secretKeyRef:
-                  name: star-cinema-db-credentials
-                  key: password
-            - name: JWT_SECRET
-              valueFrom:
-                secretKeyRef:
-                  name: star-cinema-app-secrets
-                  key: jwt-secret
-          securityContext:
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
+                  name: star-cinema-app-secrets # Secret الخاصة بإعدادات التطبيق الحساسة
+                  key: jwt-secret     # المفتاح الذي يحتوي على JWT Secret
+
+          securityContext:            # إعدادات الأمان الخاصة بالـ Container
+            allowPrivilegeEscalation: false # منع رفع الصلاحيات داخل Container
+            readOnlyRootFilesystem: true    # جعل Root Filesystem للـ Container للقراءة فقط
             capabilities:
-              drop: ["ALL"]
-          startupProbe:
-            tcpSocket:
-              port: http
-            periodSeconds: 3
-            failureThreshold: 40
-          # Health endpoint checks the RDS connection before traffic is sent to this Pod.
-          readinessProbe:
+              drop: ["ALL"]           # إزالة جميع Linux Capabilities غير الضرورية
+
+          startupProbe:               # فحص نجاح بدء تشغيل التطبيق
+            tcpSocket:                # اختبار إمكانية فتح اتصال TCP
+              port: http              # استخدام Port المسمى http (3000)
+            periodSeconds: 3          # تنفيذ الفحص كل 3 ثوانٍ
+            failureThreshold: 40      # السماح بـ 40 فشلاً قبل اعتبار Startup فاشلاً
+
+          readinessProbe:              # فحص جاهزية Pod لاستقبال Traffic
             httpGet:
-              path: /api/health
-              port: http
-            periodSeconds: 10
-            timeoutSeconds: 4
-          livenessProbe:
+              path: /api/health       # Endpoint لفحص صحة التطبيق واتصال DB حسب تصميمك
+              port: http              # إرسال الطلب إلى Port 3000
+            periodSeconds: 10         # تنفيذ الفحص كل 10 ثوانٍ
+            timeoutSeconds: 4         # انتظار 4 ثوانٍ كحد أقصى لكل فحص
+
+          livenessProbe:               # فحص استمرار عمل التطبيق
             tcpSocket:
-              port: http
-            periodSeconds: 20
-            timeoutSeconds: 3
-            failureThreshold: 3
-          resources:
-            requests:
-              cpu: 100m
-              memory: 128Mi
-            limits:
-              cpu: 500m
-              memory: 512Mi
+              port: http              # اختبار اتصال TCP على Port 3000
+            periodSeconds: 20         # تنفيذ الفحص كل 20 ثانية
+            timeoutSeconds: 3         # انتظار 3 ثوانٍ
+            failureThreshold: 3       # إعادة تشغيل Container بعد 3 إخفاقات متتالية
+
+          resources:                  # تحديد استهلاك موارد السيرفر
+            requests:                 # الحد المطلوب عند جدولة Pod
+              cpu: 100m               # طلب 0.1 CPU Core
+              memory: 128Mi           # طلب 128 MiB RAM
+
+            limits:                   # الحد الأقصى المسموح به
+              cpu: 500m               # حد أقصى 0.5 CPU Core
+              memory: 512Mi           # حد أقصى 512 MiB RAM
+
 ---
-apiVersion: apps/v1
-kind: Deployment
+# ============================================================
+# FRONTEND DEPLOYMENT
+# ============================================================
+
+apiVersion: apps/v1                 # إصدار Kubernetes API
+kind: Deployment                    # نوع المورد Deployment
 metadata:
-  name: frontend-deployment
-  namespace: star-cinema
+  name: frontend-deployment          # اسم الـ Frontend Deployment
+  namespace: star-cinema             # الـ Namespace
   labels:
-    app: star-cinema-frontend
+    app: star-cinema-frontend        # Label لتعريف Frontend
     app.kubernetes.io/part-of: star-cinema
+
 spec:
-  # replicas are owned by frontend-hpa (min 2, max 5)
+  # الـ HPA هو المسؤول عن عدد النسخ
+  # frontend-hpa: min 2 / max 5
+
   strategy:
-    type: RollingUpdate
+    type: RollingUpdate              # تحديث تدريجي
     rollingUpdate:
-      maxSurge: 1
-      maxUnavailable: 0
+      maxSurge: 1                    # إنشاء Pod إضافي أثناء التحديث
+      maxUnavailable: 0              # عدم تقليل النسخ المتاحة
+
   selector:
     matchLabels:
-      app: star-cinema-frontend
+      app: star-cinema-frontend      # تحديد Pods التي يديرها Deployment
+
   template:
     metadata:
       labels:
-        app: star-cinema-frontend
+        app: star-cinema-frontend    # Label لكل Frontend Pod
         app.kubernetes.io/part-of: star-cinema
+
     spec:
-      securityContext:
+      securityContext:               # إعدادات الأمان العامة للـ Pod
         seccompProfile:
-          type: RuntimeDefault
+          type: RuntimeDefault        # استخدام Seccomp الافتراضي
+
       containers:
-        - name: frontend
-          image: star-cinema-frontend:latest
-          imagePullPolicy: IfNotPresent
+        - name: frontend             # اسم Frontend Container
+
+          image: star-cinema-frontend:latest # Docker Image الخاصة بالواجهة
+          # استبدلها بـ ECR URI وTag ثابت عند النشر على AWS
+
+          imagePullPolicy: IfNotPresent # استخدام الصورة المحلية إن وجدت
+
           ports:
-            - name: http
-              containerPort: 80
-          securityContext:
-            allowPrivilegeEscalation: false
-          startupProbe:
+            - name: http             # اسم المنفذ
+              containerPort: 80     # Nginx يستقبل HTTP على Port 80
+
+          securityContext:            # إعدادات أمان Frontend Container
+            allowPrivilegeEscalation: false # منع رفع الصلاحيات
+
+          startupProbe:               # فحص بدء تشغيل Frontend
             httpGet:
-              path: /
-              port: http
-            periodSeconds: 3
-            failureThreshold: 30
-          readinessProbe:
+              path: /                 # طلب الصفحة الرئيسية
+              port: http              # الاتصال على Port 80
+            periodSeconds: 3          # الفحص كل 3 ثوانٍ
+            failureThreshold: 30      # السماح بـ 30 محاولة فاشلة
+
+          readinessProbe:              # التأكد من أن Frontend جاهز لاستقبال الطلبات
             httpGet:
-              path: /
+              path: /                 # فحص الصفحة الرئيسية
               port: http
-            periodSeconds: 10
-            timeoutSeconds: 3
-          livenessProbe:
+            periodSeconds: 10         # الفحص كل 10 ثوانٍ
+            timeoutSeconds: 3         # مهلة الانتظار 3 ثوانٍ
+
+          livenessProbe:               # التأكد من استمرار عمل Frontend
             httpGet:
-              path: /
+              path: /                 # اختبار Nginx والصفحة الرئيسية
               port: http
-            periodSeconds: 20
-            timeoutSeconds: 3
-            failureThreshold: 3
-          resources:
+            periodSeconds: 20         # الفحص كل 20 ثانية
+            timeoutSeconds: 3         # مهلة الانتظار 3 ثوانٍ
+            failureThreshold: 3       # إعادة تشغيل Container بعد 3 إخفاقات
+
+          resources:                  # موارد Frontend
             requests:
-              cpu: 50m
-              memory: 64Mi
+              cpu: 50m                # طلب 0.05 CPU Core
+              memory: 64Mi            # طلب 64 MiB RAM
+
             limits:
-              cpu: 250m
-              memory: 128Mi
+              cpu: 250m               # حد أقصى 0.25 CPU Core
+              memory: 128Mi           # حد أقصى 128 MiB RAM
